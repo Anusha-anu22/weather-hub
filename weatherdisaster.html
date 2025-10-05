@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Weather & Disaster Alerts — Final</title>
+  <meta name="description" content="Worldwide Weather & Disaster Alerts — Open-Meteo, ReliefWeb, NASA EONET. Single-file demo." />
+
+  <style>
+
+    /* =========================================================================
+       BASE LAYOUT
+       ========================================================================= */
+     :root{
+  --radius:12px; --transition-speed:.45s; --max-width:1100px;
+  --bg-dark: url("https://img.freepik.com/free-photo/hawaii-beach-landscape-with-nature-coastline_23-2151795028.jpg?semt=ais_hybrid&w=740&q=80") no-repeat center center/cover;
+  --nav-bg-dark: rgba(0,0,0,0); --page-bg-dark: rgba(0,0,0,0); 
+  --text-dark:03045E; --muted-dark:rgba(230,246,255,0.72); 
+  --card-bg-dark:rgba(150,215,220,0.4); --card-shadow-dark: 0.8px 20px rgba(0,0,0,0.6); 
+  --accent-dark:#FF9800; --accent-dark-contrast:#e68900;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;margin:0;padding:0;}
+body{
+  min-height:100vh;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+  background: var(--bg-dark);
+  background-size: cover;
+  background-attachment: fixed;
+  color: var(--text-dark);
+  display:flex; flex-direction:column; align-items:center;
+}
+
+    .navbar{
+      width:100%;
+      position:fixed;
+      top:0;
+      left:0;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:10px 18px;
+      gap:12px;
+      z-index:1200;
+      backdrop-filter: blur(6px);
+      background: var(--nav-bg-day);
+      transition: background var(--transition-speed), color var(--transition-speed);
+    }
+    .logo{ font-weight:800; color:#ffd86b; font-size:19px; letter-spacing:.2px; }
+.clock{padding:6px 10px;border-radius:8px;background: rgba(0,0,0,0.3);font-weight:700;font-size:13px;}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.star{position:absolute;background:white;border-radius:50%;opacity:.9;filter: blur(.2px);}
+main{width:100%;max-width:var(--max-width);margin-top:86px;padding:20px;display:block;}
+.hero{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+h1{margin:0;font-size:29px;line-height:1.05;color:#ffea00;}
+p.lead{margin-top:8px;color:#fc6a03;}
+.controls{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.controls input[type="text"]{
+  padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);
+  width:420px;max-width:60vw;font-size:15px;background: rgba(0,0,0,0.5); color:white;
+}
+   
+
+.controls select{
+  padding:8px 10px;border-radius:8px;font-size:14px;border:1px solid rgba(255,255,255,0.2); 
+  background: rgba(0,0,0,0); color:black;
+}
+
+.btn{
+  padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:800;
+  background: var(--accent-dark); color:#07101a; transition: transform .12s, opacity .12s;
+  box-shadow:0 8px 20px rgba(0,0,0,0.6);
+}
+.btn:hover{transform:translateY(-2px);}
+.btn.secondary{
+  background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.2);font-weight:700;
+}
+.small{font-size:16px;color:#8ACBEE;}
+.card{
+  margin-top:18px;padding:18px;border-radius:var(--radius);
+  background: var(--card-bg-dark); box-shadow: var(--card-shadow-dark);
+  border:2px solid rgba(255,255,255,0.2);
+}
+.meta{color:black;font-size:13px;margin-top:6px;}
+.grid{display:grid;gap:12px;grid-template-columns: repeat(auto-fit, minmax(160px,1fr));margin-top:12px;}
+.alert{border-left:6px solid #ef4444;background:#6d8c4f;padding:12px;border-radius:8px;margin-bottom:8px;}
+.derived{border-left:6px solid #f59e0b;background:#fff8e6;padding:12px;border-radius:8px;margin-bottom:8px;}
+.weather-icon{margin:18px auto;width:120px;height:120px;position:relative;}
+.sun{width:70px;height:70px;background:#ffd86b;border-radius:50%;position:absolute;top:20px;left:20px;animation:spin 14s linear infinite;box-shadow:0 10px 30px rgba(255,210,77,0.12);}
+S.cloud{width:100px;height:60px;background:white;border-radius:50px;position:absolute;bottom:0;left:10px;opacity:0.95;animation: float 8s ease-in-out infinite;}
+.cloud::before,.cloud::after{content:"";position:absolute;background:white;border-radius:50%;}
+.cloud::before{width:50px;height:50px;top:-20px;left:6px;}
+.cloud::after{width:36px;height:36px;top:-14px;right:6px;}
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+@keyframes float{0%,100%{transform:translateX(0);}50%{transform:translateX(22px);}}
+.stars .star{animation:twinkle 3s infinite alternate;}
+@keyframes twinkle{from{opacity:0.25}to{opacity:1}}
+@media (max-width:860px){.controls input[type="text"]{width:60vw;}.hero{flex-direction:column;align-items:flex-start;gap:12px;}}
+.hidden{display:none !important;}
+a{color:inherit;text-decoration:underline;}
+:root, body, .card, .btn, .navbar, .controls input, .controls select{transition: background var(--transition-speed), color var(--transition-speed), border-color var(--transition-speed);
+.alert{ border-left:6px solid #ef4444; background:#fff0f0; padding:12px; border-radius:8px; margin-bottom:8px; }
+    .derived{ border-left:6px solid #f59e0b; background:#fff8e6; padding:12px; border-radius:8px; margin-bottom:8px; }
+
+     </style>
+</head>
+<body class="theme-day" >
+  <div class="navbar" role="navigation" aria-label="Main Navigation">
+    <div class="nav-left">
+      <div class="logo"><i><b>☀️ The World Above The Sky!! ⛅</b></i></div>
+    </div>
+
+    <div class="nav-right" aria-hidden="false">
+      <div class="clock" id="clock">--:--:--</div>
+      <div style="display:flex; gap:8px; align-items:center; margin-left:8px;">
+      </div>
+    </div>
+  </div>
+
+  <div class="stars" id="stars" aria-hidden="true"></div>
+
+  <main>
+    <section id="home" class="section">
+      <div class="hero">
+        <div class="hero-left">
+          <h1 color:#ed7014><i>Worldwide Weather & Disaster Alerts</i></h1>
+          <p class="lead"><b>Search any city or country for current weather and disaster headlines. Alerts highlight when important events or hazards are reported.</b></p>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <div class="small"><i>Filters & theme controls below for readability and focus.</i></div>
+        </div>
+      </div>
+
+      <!-- CONTROLS -->
+      <div class="controls" role="search" aria-label="Search weather">
+        <input id="placeInput" type="text" placeholder="Enter city or country (e.g. Tokyo or India)" aria-label="Place input" />
+        <button class="btn" id="getBtn" title="Get weather now">🌦️ Get Weather</button>
+        <button class="btn secondary" id="clearBtn" title="Clear results">🧹 Clear</button>
+
+        <!-- Weather filter -->
+        <label style="display:flex;align-items:center;gap:8px;">
+          <span class="small"><b>Weather</b></span>
+          <select id="weatherFilter" aria-label="Weather filter">
+            <option value="any">Any</option>
+            <option value="clear">Clear</option>
+            <option value="clouds">Cloudy</option>
+            <option value="rain">Rain</option>
+            <option value="snow">Snow</option>
+            <option value="thunderstorm">Thunderstorm</option>
+          </select>
+        </label>
+
+        <!-- Disaster filter -->
+        <label style="display:flex;align-items:center;gap:8px;">
+          <span class="small"><b>Disaster</b></span>
+          <select id="disasterFilter" aria-label="Disaster filter">
+            <option value="any">Any</option>
+            <option value="flood">Flood</option>
+            <option value="storm">Storm</option>
+            <option value="earthquake">Earthquake</option>
+            <option value="wildfire">Wildfire</option>
+          </select>
+        </label>
+
+        <!-- Auto-refresh (UI present but you asked to remove only buttons earlier; kept selectable here) -->
+        <label style="display:flex;align-items:center;gap:8px;">
+          <span class="small"><b>Auto-refresh</b></span>
+          <select id="refreshInterval" title="Auto refresh interval">
+            <option value="0">Off</option>
+            <option value="1">1 min</option>
+            <option value="5" selected>5 min</option>
+            <option value="10">10 min</option>
+            <option value="30">30 min</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- THEME ADJUSTERS -->
+      <div style="margin-top:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        <div class="theme-adjusters">
+          <label class="small"><b>Brightness</b></label>
+          <input type="range" id="brightness" class="range" min="60" max="140" value="100" />
+        </div>
+        <div class="theme-adjusters">
+          <label class="small"><b>Contrast</b></label>
+          <input type="range" id="contrast" class="range" min="80" max="140" value="100" />
+        </div>
+      </div>
+
+      <div id="status" style="margin-top:10px;color:var(--muted-day);"></div>
+
+      <div id="weatherContainer"></div>
+      <div id="alertsContainer"></div>
+    </section>
+
+    <section id="about" class="section" style="display:none;">
+      <div class="card">
+        <h2>About this app</h2>
+        <p class="meta">This demo uses public APIs (Open-Meteo, ReliefWeb, NASA EONET) to provide worldwide weather and disaster information without requiring API keys. You can optionally add an OpenWeather API key in the script to augment data.</p>
+      </div>
+    </section>
+
+    <section id="contact" class="section" style="display:none;">
+      <div class="card">
+        <h2>Contact</h2>
+        <p class="meta">Demo app — no backend attached. To accept messages, add a server endpoint or third-party service.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer style="margin:20px 0 60px 0; color:var(--muted-day); font-size:13px; text-align:center;">
+    Weather & Disaster Alerts — Data from Open-Meteo, ReliefWeb, and NASA EONET. No keys required.
+  </footer>
+
+  <script>
+  /* =========================================================================
+     App script — finished, merged and self-contained
+     ========================================================================= */
+
+  const OPENWEATHER_API_KEY = ""; // optional: add OpenWeather key if desired
+
+  // DOM
+  const $ = id => document.getElementById(id);
+  const placeInput = $('placeInput');
+  const getBtn = $('getBtn');
+  const clearBtn = $('clearBtn');
+  const weatherContainer = $('weatherContainer');
+  const alertsContainer = $('alertsContainer');
+  const statusEl = $('status');
+  const themeBtn = $('themeBtn');
+  const starsEl = $('stars');
+  const clockEl = $('clock');
+  const brightnessControl = $('brightness');
+  const contrastControl = $('contrast');
+  const refreshSelect = $('refreshInterval');
+
+  const LAST_PLACE_KEY = 'wwa_last_place';
+  const THEME_KEY = 'wwa_theme_pref';
+  let autoRefreshTimer = null;
+  let lastGeo = null;
+  let themeMode = localStorage.getItem(THEME_KEY) || ((new Date().getHours() >= 18 || new Date().getHours() < 6) ? 'theme-night' : 'theme-day');
+
+  function log(...args){ console.log('[WWA]',...args); }
+  function showStatus(msg='', isError=false){
+    statusEl.textContent = msg;
+    statusEl.style.color = isError ? '#ef4444' : '';
+  }
+  function escapeHtml(s){
+    if(s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+  function clearUI(){ if(weatherContainer) weatherContainer.innerHTML = ''; if(alertsContainer) alertsContainer.innerHTML = ''; }
+
+  
+  // brightness/contrast
+  function applyBrightnessContrast(){
+    const b = Number(brightnessControl.value) / 100;
+    const c = Number(contrastControl.value) / 100;
+    document.querySelectorAll('main, .card').forEach(el => {
+      el.style.filter = `brightness(${b}) contrast(${c})`;
+    });
+  }
+  brightnessControl.addEventListener('input', applyBrightnessContrast);
+  contrastControl.addEventListener('input', applyBrightnessContrast);
+
+  // clock
+  function updateClock(){
+    const d = new Date();
+    const pad = n => (n < 10 ? '0' + n : n);
+    clockEl.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // sound/toast
+  const beep = (function(){
+    try {
+      const actx = new (window.AudioContext || window.webkitAudioContext)();
+      return function(duration=600, freq=880, vol=0.06){
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = 'sine';
+        o.frequency.value = freq;
+        g.gain.value = vol;
+        o.connect(g); g.connect(actx.destination);
+        o.start();
+        setTimeout(()=> o.stop(), duration);
+      };
+    } catch(e){
+      return function(){ /* noop */ };
+    }
+  })();
+
+  function showToast(message, color='linear-gradient(90deg,#ff7a7a,#ff3b3b)', duration=7000){
+    const el = document.createElement('div');
+    el.style.position = 'fixed';
+    el.style.bottom = '18px';
+    el.style.right = '18px';
+    el.style.background = color;
+    el.style.color = '#fff';
+    el.style.padding = '12px 16px';
+    el.style.borderRadius = '12px';
+    el.style.boxShadow = '0 8px 30px rgba(0,0,0,0.24)';
+    el.style.zIndex = 2000;
+    el.textContent = message;
+    document.body.appendChild(el);
+    setTimeout(()=> el.remove(), duration);
+  }
+
+  /* =========================================================================
+     API helpers (geocoding, weather, reliefweb, eonet)
+     ========================================================================= */
+  async function geocodePlace(place){
+    if(!place) return null;
+    try{
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(place)}&count=3&language=en`;
+      const res = await fetch(url);
+      if(!res.ok) return null;
+      const data = await res.json();
+      if(data && Array.isArray(data.results) && data.results.length > 0){
+        const best = data.results[0];
+        return {
+          lat: best.latitude,
+          lon: best.longitude,
+          name: best.name + (best.admin1 ? ', ' + best.admin1 : ''),
+          country: best.country ?? best.country_code ?? ''
+        };
+      }
+      return null;
+    } catch(e){ console.warn('geocode error', e); return null; }
+  }
+
+  async function fetchOpenMeteoCurrent(lat, lon){
+    try{
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&timezone=auto`;
+      const r = await fetch(url);
+      if(!r.ok) throw new Error('open-meteo error ' + r.status);
+      const data = await r.json();
+      const codeMap = {
+        0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',
+        45:'Fog',48:'Depositing rime fog',
+        51:'Light drizzle',53:'Moderate drizzle',55:'Dense drizzle',
+        56:'Light freezing drizzle',57:'Dense freezing drizzle',
+        61:'Slight rain',63:'Moderate rain',65:'Heavy rain',
+        66:'Light freezing rain',67:'Heavy freezing rain',
+        71:'Slight snow',73:'Moderate snow',75:'Heavy snow',
+        77:'Snow grains',
+        80:'Slight rain showers',81:'Moderate rain showers',82:'Violent rain showers',
+        85:'Slight snow showers',86:'Heavy snow showers',
+        95:'Thunderstorm',96:'Thunderstorm with slight hail',99:'Thunderstorm with heavy hail'
+      };
+      const cw = data.current_weather;
+      return {
+        temp: cw?.temperature,
+        wind_speed: cw?.windspeed,
+        description: codeMap[cw?.weathercode] || 'Unknown',
+        weathercode: cw?.weathercode,
+        time: cw?.time,
+        raw: cw
+      };
+    } catch(e){
+      console.warn('fetchOpenMeteoCurrent error', e);
+      return null;
+    }
+  }
+
+  async function fetchReliefWebByCountry(countryName){
+    if(!countryName) return [];
+    try{
+      const url = `https://api.reliefweb.int/v1/disasters?appname=weather-app&filter[field]=country&filter[value]=${encodeURIComponent(countryName)}&limit=10&profile=full`;
+      const r = await fetch(url);
+      if(!r.ok) return [];
+      const data = await r.json();
+      if(!data || !Array.isArray(data.data)) return [];
+      return data.data.map(item => ({
+        id: item.id,
+        title: item.fields?.name || 'Untitled',
+        type: item.fields?.type || '',
+        primary_country: item.fields?.primary_country?.[0]?.name || countryName,
+        date: item.fields?.date || '',
+        status: item.fields?.status || '',
+        url: item.fields?.url?.[0]?.href || ''
+      }));
+    } catch(e){
+      console.warn('fetchReliefWebByCountry error', e);
+      return [];
+    }
+  }
+
+  async function fetchEonetEvents(){
+    try{
+      const url = 'https://eonet.gsfc.nasa.gov/api/v3/events';
+      const r = await fetch(url);
+      if(!r.ok) return [];
+      const d = await r.json();
+      return d.events || [];
+    } catch(e){
+      console.warn('fetchEonetEvents error', e);
+      return [];
+    }
+  }
+
+  /* =========================================================================
+     Derived alerts heuristics
+     ========================================================================= */
+  function deriveAlertsFromWeather(current){
+    const alerts = [];
+    if(!current) return alerts;
+    const push = (t,d) => alerts.push({ title: t, details: d });
+
+    const temp = current.temp;
+    if(typeof temp === 'number'){
+      if(temp >= 40) push('Extreme heat', `Temperature ${temp}°C — extreme heat risk.`);
+      else if(temp >= 35) push('Heat advisory', `Temperature ${temp}°C — stay hydrated.`);
+      if(temp <= -15) push('Extreme cold', `Temperature ${temp}°C — hypothermia risk.`);
+      else if(temp <= -5) push('Cold advisory', `Temperature ${temp}°C — freezing conditions.`);
+    }
+
+    const wind = current.wind_speed;
+    if(typeof wind === 'number'){
+      if(wind >= 25) push('High wind', `Wind ${wind} m/s — dangerous gusts.`);
+      else if(wind >= 12) push('Wind advisory', `Wind ${wind} m/s — strong winds.`);
+    }
+
+    const d = (current.description || '').toLowerCase();
+    if(d.includes('thunder') || d.includes('storm')) push('Thunderstorm risk', 'Thunderstorms / lightning possible — avoid open spaces.');
+    if(d.includes('snow')) push('Snow advisory', 'Snow expected — drive carefully.');
+    if(d.includes('rain') && d.includes('heavy')) push('Heavy rain', 'Heavy rain - flooding possible in low-lying areas.');
+
+    return alerts;
+  }
+
+  /* =========================================================================
+     Rendering helpers
+     ========================================================================= */
+  function renderWeatherCard(placeDisplay, current){
+    const updated = new Date().toLocaleString();
+    const temp = (current.temp !== undefined) ? `${current.temp} °C` : 'N/A';
+    const wind = (current.wind_speed !== undefined) ? `${current.wind_speed} m/s` : 'N/A';
+    const desc = current.description || 'N/A';
+
+    return `
+      <div class="card" role="region" aria-label="weather">
+        <div class="weather-icon" aria-hidden="true">
+          <div class="sun"></div>
+          <div class="cloud"></div>
+        </div>
+        <h2>📍 ${escapeHtml(placeDisplay)}</h2>
+        <div class="meta"><strong>Source:</strong> Open-Meteo (no key)</div>
+        <p style="font-size:18px;margin:12px 0;"><strong>${escapeHtml(temp)}</strong> — ${escapeHtml(desc)}</p>
+        <div class="grid">
+          <div><strong>Wind</strong><div class="meta">${escapeHtml(wind)}</div></div>
+        </div>
+        <div class="meta" style="margin-top:10px">Last update: ${escapeHtml(updated)}</div>
+      </div>
+    `;
+  }
+
+  function renderDerivedAlertsHtml(derived){
+    if(!derived || derived.length === 0) return '<div class="card"><strong>Derived alerts:</strong> None detected.</div>';
+    let html = '<div class="card"><h3>⚠️ Derived / Safety alerts</h3>';
+    derived.forEach(d => {
+      html += `<div class="derived"><strong>${escapeHtml(d.title)}</strong><div style="margin-top:6px">${escapeHtml(d.details || '')}</div></div>`;
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function renderReliefReports(reports){
+    if(!reports || reports.length === 0) return '<div class="card"><strong>ReliefWeb:</strong> No recent reports found.</div>';
+    let html = '<div class="card"><h3>🚨 ReliefWeb reports</h3>';
+    reports.forEach(r => {
+      const dateText = r.date ? ` • ${escapeHtml(r.date)}` : '';
+      const url = r.url ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">Source</a>` : '';
+      html += `<div class="alert"><strong>${escapeHtml(r.title)}</strong><div class="meta">Type: ${escapeHtml(r.type || '—')} • Country: ${escapeHtml(r.primary_country || '—')}${dateText}</div><div style="margin-top:8px">${url}</div></div>`;
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function renderEonetEventsHtml(events){
+    if(!events || events.length === 0) return '<div class="card"><strong>NASA EONET:</strong> No events found.</div>';
+    let html = '<div class="card"><h3>🌐 NASA EONET events</h3>';
+    events.forEach(ev => {
+      const cats = (ev.categories || []).map(c => c.title || c).join(', ');
+      const link = ev.sources?.[0]?.url || '';
+      const date = (ev.geometry && ev.geometry.length) ? ev.geometry[ev.geometry.length-1].date : '';
+      html += `<div class="alert"><strong>${escapeHtml(ev.title)}</strong><div class="meta">Categories: ${escapeHtml(cats)}${date ? ' • ' + escapeHtml(date) : ''}</div><div style="margin-top:8px">${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener">Source</a>` : ''}</div></div>`;
+    });
+    html += '</div>';
+    return html;
+  }
+
+  /* =========================================================================
+     EONET proximity & utilities
+     ========================================================================= */
+  function findNearbyEonetEvents(events, lat, lon, radiusKm=300){
+    if(!events || events.length === 0) return [];
+    const nearby = [];
+    for(const ev of events){
+      if(!ev.geometry || ev.geometry.length === 0) continue;
+      const geom = ev.geometry[ev.geometry.length - 1];
+      if(geom && Array.isArray(geom.coordinates)){
+        const [lonEv, latEv] = geom.coordinates;
+        const dKm = haversineKm(lat, lon, latEv, lonEv);
+        if(dKm <= radiusKm) nearby.push(ev);
+      }
+    }
+    return nearby;
+  }
+
+  // haversine distance
+  function haversineKm(lat1, lon1, lat2, lon2){
+    const R = 6371;
+    const toRad = v => v * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2) * Math.sin(dLon/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  }
+
+  /* =========================================================================
+     Filters & matching
+     ========================================================================= */
+  function weatherFilterMatches(current){
+    const wf = $('weatherFilter').value;
+    if(wf === 'any') return true;
+    const desc = (current.description || '').toLowerCase();
+    if(wf === 'clear') return desc.includes('clear') || desc.includes('sun');
+    if(wf === 'clouds') return desc.includes('cloud');
+    if(wf === 'rain') return desc.includes('rain') || desc.includes('drizzle') || desc.includes('shower');
+    if(wf === 'snow') return desc.includes('snow');
+    if(wf === 'thunderstorm') return desc.includes('thunder');
+    return true;
+  }
+
+  function disasterFilterMatchesText(text){
+    const df = $('disasterFilter').value;
+    if(df === 'any') return false;
+    const t = (text || '').toLowerCase();
+    if(df === 'flood' && t.includes('flood')) return true;
+    if(df === 'storm' && (t.includes('storm') || t.includes('wind') || t.includes('cyclone') || t.includes('hurricane'))) return true;
+    if(df === 'earthquake' && t.includes('earthquake')) return true;
+    if(df === 'wildfire' && (t.includes('fire') || t.includes('wildfire') || t.includes('bushfire'))) return true;
+    return false;
+  }
+
+  function listMatchesDisasterFilter(list){
+    const df = $('disasterFilter').value;
+    if(df === 'any') return list.length > 0;
+    for(const it of list){
+      const possibleText = (it.title || it.fields?.name || (it.categories && it.categories.join(' ')) || it.type || '').toString().toLowerCase();
+      if(disasterFilterMatchesText(possibleText)) return true;
+    }
+    return false;
+  }
+
+  function filterEonetByCategory(events, disasterType){
+    if(!events || events.length === 0) return [];
+    if(disasterType === 'any') return events;
+    const dt = disasterType.toLowerCase();
+    return events.filter(ev => ev.categories.some(c => (c.title || c).toLowerCase().includes(dt)));
+  }
+
+  /* =========================================================================
+     MAIN ORCHESTRATOR
+     ========================================================================= */
+  async function getWeatherAndAlerts(place){
+    clearUI();
+    showStatus('');
+    if(!place || !place.trim()){
+      showStatus('Please enter a city or country to search.', true);
+      return;
+    }
+    showStatus('Resolving location…');
+
+    const geo = await geocodePlace(place);
+    if(!geo){
+      showStatus('Location not found — try a different query.', true);
+      return;
+    }
+    const placeDisplay = `${geo.name}${geo.country ? ', ' + geo.country : ''}`;
+    showStatus(`Found ${placeDisplay} — fetching weather & events…`);
+
+    // Fetch current weather
+    const current = await fetchOpenMeteoCurrent(geo.lat, geo.lon);
+    if(!current){
+      showStatus('Unable to fetch weather data.', true);
+      return;
+    }
+
+    // Render weather card if filter passes
+    if(weatherFilterMatches(current)){
+      weatherContainer.innerHTML = renderWeatherCard(placeDisplay, current);
+    } else {
+      weatherContainer.innerHTML = '<div class="card"><strong>Weather filter:</strong> No results matching selected weather.</div>';
+    }
+
+    // Derived alerts
+    const derived = deriveAlertsFromWeather(current);
+    alertsContainer.innerHTML = renderDerivedAlertsHtml(derived);
+
+    // ReliefWeb reports by country (if any)
+    if(geo.country){
+      const reliefReportsRaw = await fetchReliefWebByCountry(geo.country);
+      const reliefReports = reliefReportsRaw.map(r => ({
+        title: r.title || r.fields?.name || '',
+        type: r.type || '',
+        primary_country: r.primary_country || (r.fields?.primary_country?.[0]?.name || geo.country),
+        date: r.date || '',
+        url: r.url || (r.fields?.url?.[0]?.href || '')
+      }));
+      alertsContainer.innerHTML += renderReliefReports(reliefReports);
+      if(listMatchesDisasterFilter(reliefReports)){
+        beep(700, 760, 0.08);
+        showToast('ReliefWeb: disaster reports matched your filters.');
+      }
+    } else {
+      alertsContainer.innerHTML += '<div class="card"><strong>ReliefWeb:</strong> No country data for reports.</div>';
+    }
+
+    // EONET events
+    const allEonet = await fetchEonetEvents();
+    const nearbyEonet = findNearbyEonetEvents(allEonet, geo.lat, geo.lon, 300); // 300 km radius
+    if(nearbyEonet.length > 0){
+      alertsContainer.innerHTML += renderEonetEventsHtml(nearbyEonet);
+      if(listMatchesDisasterFilter(nearbyEonet)){
+        beep(800, 620, 0.08);
+        showToast('NASA EONET: nearby events matched your filters.');
+      }
+    } else {
+      const byCat = filterEonetByCategory(allEonet, $('disasterFilter').value);
+      if(byCat.length > 0){
+        alertsContainer.innerHTML += renderEonetEventsHtml(byCat.slice(0,6));
+        if(listMatchesDisasterFilter(byCat)) { beep(760, 700, 0.08); showToast('NASA EONET events matched your filters.'); }
+      } else {
+        alertsContainer.innerHTML += '<div class="card"><strong>NASA EONET:</strong> No nearby or matching events found.</div>';
+      }
+    }
+
+    // Sound if derived alerts match selection
+    if(derived.length > 0 && matchesDerivedFilterSelection(derived)){
+      beep(600, 1000, 0.12);
+      showToast('Derived weather alerts detected.');
+    }
+
+    showStatus('Done.');
+    localStorage.setItem(LAST_PLACE_KEY, place);
+    lastGeo = geo;
+  }
+
+  function matchesDerivedFilterSelection(derived){
+    if(!derived || derived.length === 0) return false;
+    const df = $('disasterFilter').value;
+    if(df === 'any') return derived.length > 0;
+    return derived.some(d => d.title.toLowerCase().includes(df));
+  }
+
+  /* =========================================================================
+     Auto-refresh
+     ========================================================================= */
+  function setAutoRefresh(minutes){
+    if(autoRefreshTimer){ clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+    if(minutes > 0){
+      autoRefreshTimer = setInterval(()=> {
+        const last = localStorage.getItem(LAST_PLACE_KEY);
+        if(last) getWeatherAndAlerts(last);
+      }, minutes * 60 * 1000);
+      document.querySelectorAll('.small').forEach(s => s.textContent = `Auto-refresh: ${minutes} min`);
+    } else {
+      document.querySelectorAll('.small').forEach(s => s.textContent = 'Auto-refresh: Off');
+    }
+  }
+  refreshSelect.addEventListener('change', ()=> setAutoRefresh(Number(refreshSelect.value)));
+
+  /* =========================================================================
+     UI interactions
+     ========================================================================= */
+  getBtn.addEventListener('click', ()=> getWeatherAndAlerts(placeInput.value.trim()));
+  placeInput.addEventListener('keydown', (e)=> { if(e.key === 'Enter') getBtn.click(); });
+
+  clearBtn.addEventListener('click', ()=> {
+    localStorage.removeItem(LAST_PLACE_KEY);
+    placeInput.value = '';
+    clearUI();
+    showStatus('Cleared saved place.');
+  });
+
+  
+
+  // Startup: restore last search if available
+  (async function startup(){
+    const last = localStorage.getItem(LAST_PLACE_KEY);
+    if(last){
+      placeInput.value = last;
+      await getWeatherAndAlerts(last);
+    } else {
+      showStatus('Ready — type a city or country and click Get Weather or press Enter.');
+    }
+  })();
+  // End of script
+  </script>
+</body>
+</html>

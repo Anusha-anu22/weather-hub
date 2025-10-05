@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weather App - Home</title>
+  <style>
+    html { scroll-behavior: smooth; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: Georgia, serif;
+      color: white;
+      background-color: #E7F7F6;
+      transition: background 3s ease;
+      padding-top: 100px;
+    }
+    /* Location Popup */
+    #popup {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      background-color: rgba(0, 0, 0, 0.5);
+      display: none; /* Initially hidden */
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    #popup p {
+      color: #0496C7;
+      font-weight: bold;
+      font-size: 1.1em;
+      margin-bottom: 20px;
+    }
+    .popup-content {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 0 10px rgba(0,0,0,0.24);
+      color: #232323;
+      min-width: 200px;
+      max-width: 94vw;
+      font-size: 1.09em;
+    }
+    .popup-content button {
+      margin: 10px 6px 0 6px;
+      padding: 11px 28px;
+      font-size: 1em;
+      border-radius: 4px;
+      border: none;
+      background-color: #0496C7;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.23s;
+      font-family: Georgia, serif;
+    }
+    .popup-content button:hover {
+      background-color: #037799;
+    }
+    /* Navbar and main styles */
+    .navbar {
+      width: 100%;
+      position: fixed;
+      top: 0; left: 0;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 10px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 1000;
+      backdrop-filter: blur(5px);
+    }
+    .navbar .logo {
+      font-size: 24px; font-weight: bold;
+      color: #ffdf6c; text-align: center;
+    }
+    .navbar .subtitle {
+      font-size: 14px;
+      color: #f3a9b1;
+      margin-top: 4px;
+      font-style: italic;
+      text-align: center;
+    }
+    .nav-links {
+      display: flex; gap: 30px; margin-top: 10px;
+    }
+    .nav-links a {
+      color: #F3A9B1; text-decoration: underline; font-size: 18px; font-weight: 500; cursor: pointer;
+      transition: color 0.3s;
+    }
+    .nav-links a:hover { color: #0496C7; }
+    .hamburger { display: none; flex-direction: column; gap: 5px; margin-top: 10px; }
+    .hamburger div { width: 25px; height: 3px; background: white; border-radius: 2px; }
+    @media (max-width: 768px) {
+      .nav-links {
+        position: absolute; top: 60px; left: -100%;
+        background: rgba(0,0,0,0.8);
+        flex-direction: column; width: 100%; padding: 20px 0;
+        text-align: center; gap: 20px;
+        transition: left 0.3s;
+      }
+      .nav-links.active { left: 0; }
+      .hamburger { display: flex; }
+    }
+    /* Home Sections */
+    #dashboard {
+      width: 100%;
+      max-width: 900px;
+      padding: 20px 20px 40px 20px;
+      box-sizing: border-box;
+      margin: 0 auto 20px auto;
+      background: linear-gradient(to top, #87ceeb, #ffffff);
+      border-radius: 18px;
+      text-align: center;
+      color: #236e94;
+      box-shadow: 0px 4px 18px rgba(0,0,0,0.15);
+      font-family: Arial, sans-serif;
+    }
+    .card {
+      background: white;
+      padding: 14px 10px;
+      border-radius: 12px;
+      min-width: 180px;
+      max-width: 300vw;
+      box-shadow: 0px 4px 14px rgba(0,0,0,0.12);
+      display: inline-block;
+      margin-top: 12px;
+      color: #236e94;
+    }
+    .big-icon {
+      font-size: 48px;
+      margin-bottom: 8px;
+      transition: all 0.3s;
+    }
+    .info {
+      margin: 7px 0;
+      font-size: 17px;
+      color: #236e94;
+    }
+    #error {
+      color: #b71c1c;
+      font-weight: bold;
+      font-size: 17px;
+      margin-top: 10px;
+    }
+    .label {
+      font-weight: bold;
+    }
+    #city-header {
+      font-family: NewCenturySchlbk-BlodItalic, serif;
+      font-size: 24px;
+      font-weight: bold;
+      color: #236e94;
+      letter-spacing: 2px;
+      margin-bottom: 0;
+      margin-top: 0;
+    }
+    #district-header {
+      font-family: NewCenturySchlbk-BlodItalic, serif;
+      font-size: 17px;
+      font-weight: bold;
+      color: #369bbb;
+      letter-spacing: 1.2px;
+      margin-bottom: 8px;
+      margin-top: 2px;
+    }
+    /* Home main */
+    #home {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 85vh;
+      padding-top: 60px;
+      padding-bottom: 60px;
+      scroll-margin-top: 120px;
+    }
+
+    #about { scroll-margin-top: 120px; }
+    section {
+      width: 100%;
+      max-width: 900px;
+      padding: 20px 20px 40px 20px;
+      box-sizing: border-box;
+      margin: 0 auto 20px auto;
+      background: none;
+      color: white;
+    }
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .weather-icon {
+      width: 120px;
+      height: 120px;
+      position: relative;
+      margin-bottom: 36px;
+    }
+    .sun {
+      width: 60px; height: 60px; background: #ffdf6c; border-radius: 50%;
+      position: absolute; top: 30px; left: 30px; animation: spin 13s linear infinite;
+    }
+    .cloud {
+      width: 80px; height: 50px;
+      background: white;
+      border-radius: 50px;
+      position: absolute;
+      bottom: 0;
+      left: 20px;
+      opacity: 0.9;
+      animation: float 8s ease-in-out infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: "";
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+    }
+    .cloud::before { width: 40px; height: 40px; top: -20px; left: 5px; }
+    .cloud::after { width: 30px; height: 30px; top: -15px; right: 5px; }
+    @keyframes spin {from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+    @keyframes float {0%,100%{transform:translateX(0);}50%{transform:translateX(20px);}}
+    .hero-heading {
+      font-size: 32px; font-weight: bold; letter-spacing: 2px; color: #ffdf6c;
+      text-align: center; margin-top: 20px;
+    }
+    .hero-tagline {
+      font-size: 18px; font-style: italic; margin-top: 14px; margin-bottom: 8px; text-align: center; color: #fff;
+    }
+    h2 { text-align: center; margin-bottom: 15px; color: #ffdf6c; font-size: 2.1rem; font-weight: bold; letter-spacing: 1px; }
+    h3 { margin-bottom: 12px; font-style: italic; text-align: center; color: #f3a9b1; }
+    ul { margin-left: 28px; margin-top: 0; margin-bottom: 10px; }
+    p, li { font-size: 16px; line-height: 1.6; color: #fff; }
+    /* Compact Contact Modal Card Styles */
+    .modal-bg {
+      display: none;
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0,24,41,0.56);
+      z-index: 2000;
+      align-items: center; justify-content: center;
+      transition: background 0.3s;
+    }
+    .modal-bg.active {
+      display: flex;
+      animation: fadeIn 0.2s;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .contact-modal-card {
+      background: rgba(7,63,92,0.98);
+      border-radius: 16px;
+      box-shadow: 0 8px 32px 0 rgba(31,38,135,0.22);
+      padding: 18px 14px 14px 14px;
+      max-width: 310px;
+      width: 98vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      animation: popIn 0.23s;
+    }
+    @keyframes popIn {from{transform:scale(0.96);}to{transform:scale(1);}}
+    .contact-modal-card h2 {
+      color: #ffdf6c;
+      margin-bottom: 8px;
+      font-size: 1.13em;
+      font-weight: bold;
+      letter-spacing: 0.3px;
+    }
+    .contact-modal-card form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 7px;
+    }
+    .contact-modal-card .form-group {
+      width: 100%;
+    }
+    .contact-modal-card input[type="text"],
+    .contact-modal-card input[type="email"],
+    .contact-modal-card textarea {
+      width: 100%;
+      padding: 5px 6px;
+      margin: 0;
+      border-radius: 5px;
+      border: 1px solid #bed8ef;
+      font-size: 0.96em;
+      color: #222;
+      background: #fff;
+      font-family: Georgia, serif;
+    }
+    .contact-modal-card textarea { min-height: 50px; }
+    .contact-modal-card input[type="submit"] {
+      background-color: #0496C7;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 0;
+      font-size: 0.99em;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 3px;
+      transition: background-color 0.2s;
+    }
+    .contact-modal-card input[type="submit"]:hover {
+      background-color: #037799;
+    }
+    .modal-close {
+      position: absolute;
+      right: 9px;
+      top: 5px;
+      color: #fff;
+      font-size: 21px;
+      cursor: pointer;
+      font-weight: bold;
+      background: transparent;
+      border: none;
+      padding: 1px 7px;
+      line-height: 1;
+    }
+    .night { background: radial-gradient(circle at top, #0f2027, #203a43, #2c5364); }
+    .star { position: absolute; background: white; border-radius: 50%; opacity: 0.8; animation: twinkle 3s infinite alternate; z-index: 0;}
+    @keyframes twinkle {from{opacity:0.4;} to{opacity:1;}}
+  </style>
+</head>
+<body>
+  <!-- Location Access Popup -->
+  <div id="popup">
+    <div class="popup-content">
+      <p>Allow Location access to use the app</p>
+      <button onclick="allowLocation()">Allow</button><br />
+      <button onclick="denyLocation()">Deny</button>
+    </div>
+  </div>
+
+  <!-- Navbar/Rest-of-App -->
+  <div class="navbar" role="banner">
+    <div class="logo" aria-label="Web application name">☀️ The Weather-Hub!! ⛅</div>
+    <div class="subtitle">Your daily weather companion</div>
+    <nav class="nav-links" id="navLinks" role="navigation" aria-label="Primary Navigation">
+      <a href="#home" tabindex="0">Home</a>
+      <a href="#about" tabindex="0">About</a>
+      <a href="#dashboard" tabindex="0">Dashboard</a>
+      <a href="advice.html">Advice</a>
+      <a href="forecasting.html" tabindex="0">Forecast</a>
+      <a href="overview.html">Overview</a>
+      <a href="weatherdisaster.html">Disaster</a>
+      <a href="#" id="contactOpen">Contact</a>
+    </nav>
+    <div class="hamburger" id="hamburger" aria-label="Toggle navigation menu" role="button" tabindex="0">
+      <div></div><div></div><div></div>
+    </div>
+  </div>
+ 
+  <section id="home" role="region" aria-label="Home section">
+    <div class="hero">
+      <div class="weather-icon" aria-hidden="true">
+        <div class="sun"></div>
+        <div class="cloud"></div>
+      </div>
+      <div class="hero-heading">Welcome to <span style="color:#F3A9B1;">The Weather Hub!!</span></div>
+      <div class="hero-tagline">Your journey from Sky to Screen begins now.</div>
+    </div>
+  </section>
+
+  <!-- Dashboard embedded at top -->
+  <section id="dashboard" role="region" aria-label="Weather Dashboard">
+    <h2>🌤️ Personal Weather Assistant</h2>
+    <div id="city-header"></div>
+    <div id="district-header"></div>
+    <div class="card">
+      <div id="icon" class="big-icon">⛅</div>
+      <div id="status">Fetching your weather & air quality...</div>
+      <div id="error"></div>
+      <div id="debug" style="color:gray;font-size:13px;"></div>
+    </div>
+  </section>
+  
+  <section id="about" role="region" aria-label="About section">
+    <h2>About Us</h2>
+    <h2>🪂 <i><b>The Weather Hub!!</b></i> 🪂</h2>
+    <h3>From Sky To Screen</h3>
+    <div style="margin: 0 auto; max-width: 700px;">
+      <p>🌦️ <i><b>Our Mission:</b></i></p>
+      <p>Welcome to our app <b>"The Weather Hub"</b> your trusted weather companion! We bring you real-time forecasts, air quality updates, and sunrise & sunset timings so you can plan every moment of your day with confidence.</p>
+      <p>Our updates include receiving detailed forecasts for the next few days including hourly predictions & push notifications.</p>
+      <p>😎 This is a user-friendly web application viewed on phones and laptops. The user-interactive interface provides optimized and accurate weather information and predictions.</p>
+      <p>🌍 <i><b>What We Offer:</b></i></p>
+      <ul>
+        <li><b>Live Location Weather</b> – Accurate updates wherever you are.</li>
+        <li><b>Smart Alerts</b> – Stay safe with instant weather notifications.</li>
+        <li><b>Air Quality Index</b> – Track the air you breathe every day.</li>
+        <li><b>Sunrise & Sunset</b> – Start and end your day beautifully.</li>
+        <li><b>Humidity & Temperature</b> – Get details that matter most.</li>
+      </ul>
+      <p>🌈 <i><b>Our Goal:</b></i></p>
+      <p>Our goal is to make weather clear, colourful, and meaningful. More than just numbers, we give you insights that help you enjoy sunny days, prepare for rainy ones, and stay safe during extreme conditions.</p>
+      <p style="text-align:center;padding-top:8px;"><b>"We don’t just forecast the weather — we make your plans brighter."</b></p>
+    </div>
+  </section>
+
+  <!-- Modal Contact: hidden by default, compact style -->
+  <div class="modal-bg" id="contactModal">
+    <div class="contact-modal-card">
+      <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+      <h2>Contact Us</h2>
+      <form autocomplete="off"
+            onsubmit="event.preventDefault();alert('Feedback submitted!');document.getElementById('contactModal').classList.remove('active');">
+        <div class="form-group">
+          <input type="text" id="name" name="name" placeholder="Your Name" required />
+        </div>
+        <div class="form-group">
+          <input type="email" id="email" name="email" placeholder="Email Address" required />
+        </div>
+        <div class="form-group">
+          <textarea id="feedback" name="feedback" placeholder="Feedback" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <textarea id="suggestions" name="suggestions" placeholder="Suggestions" rows="2"></textarea>
+        </div>
+        <input type="submit" value="Send" />
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Location popup logic and one-time show per session
+const popup = document.getElementById('popup');
+
+// Check for secure HTTPS context before requesting location
+function isSecureContext() {
+  return window.isSecureContext || location.protocol === 'https:';
+}
+
+function showSecureContextMessage() {
+  displayError("Geolocation only works over HTTPS.<br>Please visit this website from a browser using a secure URL (https://...), not from file manager or app.");
+}
+
+async function tryRequestLocation() {
+  if (!isSecureContext()) {
+    showSecureContextMessage();
+    return;
+  }
+  if (!navigator.geolocation) {
+    displayError("Geolocation is not supported by your browser.");
+    return;
+  }
+  if (navigator.permissions) {
+    try {
+      const result = await navigator.permissions.query({ name: 'geolocation' });
+      if (result.state === 'denied') {
+        displayError("Location permission denied.<br>Go to browser/app settings and allow location for this site, then reload.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(success, showGeoError, {timeout: 10000});
+      return;
+    } catch (e) {}
+  }
+  navigator.geolocation.getCurrentPosition(success, showGeoError, {timeout: 10000});
+}
+
+function showPopupOnlyOnce() {
+  if (!sessionStorage.getItem('locationPromptShown')) {
+    popup.style.display = 'flex';
+    sessionStorage.setItem('locationPromptShown', 'true');
+  } else {
+    tryRequestLocation();
+  }
+}
+
+function allowLocation() {
+  popup.style.display = 'none';
+  tryRequestLocation();
+}
+function denyLocation() {
+  popup.style.display = 'none';
+  displayError('Location access denied.<br>Some features may not work.');
+}
+
+// Hamburger menu for mobile
+const hamburger = document.getElementById('hamburger');
+const navLinks = document.getElementById('navLinks');
+hamburger.addEventListener('click', () => { navLinks.classList.toggle('active'); });
+navLinks.querySelectorAll('a').forEach(link => {
+  link.addEventListener('click', () => { navLinks.classList.remove('active'); });
+});
+
+// Night background with stars
+const hour = new Date().getHours();
+if (hour >= 18 || hour < 6) {
+  document.body.classList.add("night");
+  for (let i = 0; i < 50; i++) {
+    const star = document.createElement("div");
+    star.classList.add("star");
+    const size = Math.random() * 2 + 1;
+    star.style.width = size + "px";
+    star.style.height = size + "px";
+    star.style.top = Math.random() * window.innerHeight + "px";
+    star.style.left = Math.random() * window.innerWidth + "px";
+    document.body.appendChild(star);
+  }
+} else {
+  document.body.style.background = "linear-gradient(to bottom, #4facfe, #00f2fe)";
+}
+
+// Modal logic
+const openContact = document.getElementById('contactOpen');
+const modal = document.getElementById('contactModal');
+const closeModal = document.getElementById('modalClose');
+openContact.addEventListener('click', (e) => { e.preventDefault(); modal.classList.add('active'); });
+closeModal.addEventListener('click', () => { modal.classList.remove('active'); });
+modal.addEventListener('click', function(e){
+  if(e.target === this) modal.classList.remove('active');
+});
+document.addEventListener('keydown', function(e){
+  if(e.key==='Escape') modal.classList.remove('active');
+});
+
+// Weather Dashboard (API keys)
+const API_KEY = "7aa089b90dd075a0010e2f6939e54546";
+const GEOCODE_KEY = "f272b2ed94214a0792fc6826987a9536";
+
+function updateWeatherAndAQI() {
+  document.getElementById("error").innerHTML = "";
+  document.getElementById("status").innerText = "Fetching your weather & air quality...";
+  document.getElementById("icon").innerText = "⛅";
+  document.getElementById("debug").innerText = "";
+  document.getElementById("city-header").innerText = "";
+  document.getElementById("district-header").innerText = "";
+  tryRequestLocation();
+}
+
+function retryLocation() {
+  tryRequestLocation();
+}
+
+function showGeoError(error) {
+  let msg = "Unable to retrieve your location.<br>";
+  if (error.code === 1) {
+    msg += "Location permission denied.<br><strong>Enable location for this site in the browser/app settings.</strong>";
+  } else if (error.code === 2) {
+    msg += "Position unavailable.";
+  } else if (error.code === 3) {
+    msg += "Geolocation request timed out.";
+  }
+  msg += '<br><button onclick="retryLocation()" style="margin-top:8px;">Try Again</button>';
+  msg += '<br><span style="font-size:14px; color:#b71c1c;">If you use mobile, ensure site is loaded over HTTPS.</span>';
+  displayError(msg);
+}
+
+function displayError(msg) {
+  document.getElementById("error").innerHTML = msg;
+  document.getElementById("status").innerText = "Status unavailable.";
+  document.getElementById("icon").innerText = "❓";
+  document.getElementById("city-header").innerText = "";
+  document.getElementById("district-header").innerText = "";
+}
+
+function success(position) {
+  const lat = position.coords.latitude;
+  const lon = position.coords.longitude;
+  document.getElementById("debug").innerText = `Latitude: ${lat}, Longitude: ${lon}`;
+  fetchWeather(lat, lon);
+  fetchAQI(lat, lon);
+  fetchDistrictAndCity(lat, lon);
+}
+
+function formatTime(timestamp) {
+  const date = new Date(timestamp * 1000);
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function getWeatherIcon(condition) {
+  if (condition.includes("Rain")) return "🌧️";
+  if (condition.includes("Clear")) return "☀️";
+  if (condition.includes("Cloud")) return "☁️";
+  if (condition.includes("Thunderstorm")) return "⛈️";
+  if (condition.includes("Snow")) return "❄️";
+  if (condition.includes("Mist")) return "🌫️";
+  if (condition.includes("Haze")) return "🌡️";
+  return "🌡️";
+}
+
+async function fetchDistrictAndCity(lat, lon) {
+  try {
+    const url = `https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lon}&apiKey=${GEOCODE_KEY}`;
+    fetch(url)
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.features && data.features.length > 0) {
+          const props = data.features[0].properties;
+          const mainDistrict = props.city || props.county || props.state_district || props.state || "";
+          const localArea = props.suburb || props.district || props.neighbourhood || props.locality || "";
+          document.getElementById("city-header").innerText = mainDistrict ? mainDistrict : "Unknown";
+          document.getElementById("district-header").innerText = localArea ? "Area: " + localArea : "";
+        }
+      });
+  } catch (error) {
+    document.getElementById("district-header").innerText = "";
+  }
+}
+
+async function fetchWeather(lat, lon) {
+  const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Weather API error");
+    const data = await response.json();
+    const temp = data.main.temp;
+    const condition = data.weather[0].main;
+    const humidity = data.main.humidity;
+    const wind = data.wind.speed;
+    const windDir = data.wind.deg;
+    const pressure = data.main.pressure;
+    const city = data.name || "Your area";
+    const sunrise = formatTime(data.sys.sunrise);
+    const sunset = formatTime(data.sys.sunset);
+
+    const icon = getWeatherIcon(condition);
+    document.getElementById("icon").innerText = icon;
+
+    let statusText = `
+      <div class="info"><span class="label">📍 ${city}</span></div>
+      <div class="info">${icon} ${condition}, ${icon} <b>${temp}°C</b></div>
+      <div class="info">💧 Humidity: ${humidity}%  |  💨 Wind: ${wind} m/s</div>
+      <div class="info">🧭 Wind Dir: ${windDir}°  |  🧊 Pressure: ${pressure} hPa</div>
+      <div class="info">🌅 Sunrise: ${sunrise}  |  🌇 Sunset: ${sunset}</div>
+    `;
+    document.getElementById("status").innerHTML = statusText;
+  } catch (error) {
+    displayError("Weather data fetch failed. Check API key or internet.");
+  }
+}
+
+async function fetchAQI(lat, lon) {
+  const url = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("AQI API error");
+    const data = await response.json();
+    const aqi = data.list?.[0]?.main?.aqi ?? 0;
+    let aqiMsg = "";
+    switch (aqi) {
+      case 1: aqiMsg = "Good 😊"; break;
+      case 2: aqiMsg = "Fair 🙂"; break;
+      case 3: aqiMsg = "Moderate 😐"; break;
+      case 4: aqiMsg = "Poor 😷"; break;
+      case 5: aqiMsg = "Very Poor 🤢"; break;
+      default: aqiMsg = "Unknown";
+    }
+
+    document.getElementById("status").innerHTML += 
+      `<div class="info">😷 AQI: <span class="label">${aqiMsg}</span></div>`;
+  } catch (error) {
+    document.getElementById("status").innerHTML +=
+      `<div class="info">😷 AQI: <span class="label">Unavailable</span></div>`;
+  }
+}
+
+// Run popup/geo logic at page load
+window.onload = function () {
+  showPopupOnlyOnce();
+};
+setInterval(updateWeatherAndAQI, 1800000);
+
+</script>
+    </body>
+</html>

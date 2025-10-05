@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather Adviser with Full Advice List</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-size: cover;
+    background-position: center;
+    transition: background 1s ease-in-out;
+  }
+
+  .card {
+    background: rgba(133,189,111,0.6);
+    border-radius: 15px;
+    padding: 20px;
+    margin: 15px;
+    width: 350px;
+    text-align: center;
+    box-shadow:rgba(49,120,110,0.6);
+  }
+
+  .advice-list {
+    text-align: left;
+    margin-top: 10px;
+    text-color: black;
+  }
+
+  .advice-item {
+    margin: 5px 0;
+    padding: 8px;
+    border-radius: 8px;
+     
+  }
+
+  .good { color: #155724; background-color: #d4edda; }
+  .warning { color: #856404; background-color: #fff3cd; }
+  .bad { color: #721c24; background-color: #f8d7da; }
+</style>
+</head>
+<body>
+
+<div id="weather" class="card">Fetching weather...</div>
+<div id="advice" class="card">
+ <center> <h2> <i>☀️❄️My Advice For You☔😶‍🌫️</i></h2></center>
+  <div id="advice-list" class="advice-list"></div>
+</div>
+
+<script>
+const apiKey = "7aa089b90dd075a0010e2f6939e54546"; // Replace with your OpenWeather API key
+
+function getWeather(lat, lon) {
+  fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`)
+    .then(res => res.json())
+    .then(data => {
+      const city = data.name;
+      const temp = data.main.temp;
+      const condition = data.weather[0].main;
+
+      // ✅ Fix: set background image
+      document.body.style.backgroundImage = "url('https://i.pinimg.com/1200x/92/ad/f3/92adf346368a3c34f8f7312b4ecec626.jpg')";
+
+
+      // ✅ Fix: close h3 properly
+      document.getElementById("weather").innerHTML = `
+        <h3><i>${city}</i></h3>
+        <p><b>🌡️ ${temp}°C, ${condition}</b></p>
+      `;
+
+      // Prepare advice list
+      let adviceItems = [];
+      if (condition.includes("Rain") || condition.includes("Drizzle")) {
+        adviceItems.push({ text: "🌧 Carry an umbrella.", type: "warning" });
+        adviceItems.push({ text: "⚠️ Roads may be slippery.", type: "warning" });
+        adviceItems.push({ text: "🚳 Better avoid travelling on bike.", type: "warning" });
+        adviceItems.push({ text: "🚄 If planning to have a trip!! That's okay you can have your trip on a train😎!!", type: "warning" });
+        adviceItems.push({ text: "Plan delicious 😋 evenings with ur frnds & fam with sizzlling snacks🍕🍟🍔.", type: "warning" });
+
+      } else if (condition.includes("Cloud")) {
+        adviceItems.push({ text: "☁ Cloudy — maybe take a light jacket.", type: "good" });
+        adviceItems.push({ text: "Can go for treckings🌴", type: "good" });
+        adviceItems.push({ text: "Can  have elegant evenings at beach🏖️", type: "good" });
+        adviceItems.push({ text: "Enjoy evening with coffee🍵 in your balcony!!!", type: "good" });
+        adviceItems.push({ text: "Enjoy ur day by visiting Zoo🐯🦓🦒🐒.", type: "good" });
+
+      } else if (condition.includes("Clear")) {
+        if (temp > 30) {
+          adviceItems.push({ text: "☀ It's hot! Stay hydrated.", type: "warning" });
+          adviceItems.push({ text: "👕 Wear light clothes.", type: "warning" });
+          adviceItems.push({ text: "Oh it's soo hot outside🥵!! Be kind, water💦 plants at our home🪴☘️. Also to our pets 🐕🐱.", type: "warning" });
+          adviceItems.push({ text: "Have kool summer with your fav ice creames🍨🍧", type: "warning" });
+          adviceItems.push({ text: "If going out !!! Visit shady places🎋🌳🌲.", type: "warning" });
+          adviceItems.push({ text: "Enjoy ur kool eveings at beach🏖️🏖️.", type: "warning" });
+        } else {
+          adviceItems.push({ text: "🌞 Clear skies — perfect for travel.", type: "good" });
+          adviceItems.push({ text: "🚴 Enjoy biking or walking.", type: "good" });
+          adviceItems.push({ text: "Homies😉 can happily dry their washed clothes👗👕.", type: "good" });
+          adviceItems.push({ text: "Children can happily play outside🏐🏸.", type: "good" });
+        }
+      } else if (condition.includes("Snow")) {
+        adviceItems.push({ text: "❄ Dress warmly.", type: "bad" });
+        adviceItems.push({ text: "Tym to play with Snowman⛄☃️.", type: "bad" });
+        adviceItems.push({ text: "Have splendid evenings with campfire⛺🔥.", type: "bad" });
+        adviceItems.push({ text: "🚗 Drive carefully.", type: "bad" });
+        adviceItems.push({ text: "⚠️ Avoid slippery roads.", type: "bad" });
+
+      } else if (condition.includes("Thunderstorm")) {
+        adviceItems.push({ text: "⛈ Stay indoors if possible.", type: "bad" });
+        adviceItems.push({ text: "⚠️ Avoid travel during storm.", type: "bad" });
+        adviceItems.push({ text: "⚠️ Avoid  using electronic goods.", type: "bad" });
+
+      } else {
+        adviceItems.push({ text: "👌 Weather looks fine.", type: "good" });
+        adviceItems.push({ text: "🚴 Enjoy biking or walking.", type: "good" });
+        adviceItems.push({ text: "Enjoy evening with coffee🍵 in your balcony!!!", type: "good" });
+        adviceItems.push({ text: "Enjoy ur day by visiting Zoo🐯🦓🦒🐒.", type: "good" });
+        adviceItems.push({ text: "Children can happily play outside🏐🏸.", type: "good" });
+        adviceItems.push({ text: "Homies😉 can happily dry their washed clothes👗👕.", type: "good" });
+      }
+
+      // Render advice list
+      const listDiv = document.getElementById("advice-list");
+      listDiv.innerHTML = "";
+      adviceItems.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "advice-item " + item.type;
+        div.innerText = item.text;
+        listDiv.appendChild(div);
+      });
+
+    })
+    .catch(err => {
+      document.getElementById("weather").innerText = "❌ Unable to fetch weather.";
+      document.getElementById("advice-list").innerText = err.message;
+      console.error(err);
+    });
+}
+
+// Get user location
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(
+    pos => getWeather(pos.coords.latitude, pos.coords.longitude),
+    err => {
+      document.getElementById("weather").innerText = "Location access denied.";
+      document.getElementById("advice-list").innerText = "❗ Enable location to get advice.";
+    }
+  );
+} else {
+  document.getElementById("weather").innerText = "Geolocation not supported.";
+  document.getElementById("advice-list").innerText = "";
+}
+</script>
+
+</body>
+</html>

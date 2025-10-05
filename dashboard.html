@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; padding: 20px; background: linear-gradient(to top, #87ceeb, #ffffff);}
+    .card { background: white; padding: 24px 28px; border-radius: 18px; min-width: 290px; max-width: 90vw; box-shadow: 0px 4px 18px rgba(0,0,0,0.15); display: inline-block; margin-top: 25px;}
+    .big-icon { font-size: 56px; margin-bottom: 10px; transition: all 0.3s;}
+    .info { margin: 10px 0; font-size: 18px;}
+    #error { color: #b71c1c; font-weight: bold; font-size: 19px;}
+    .label { font-weight: bold;}
+    #city-header {  font-family:NewCenturySchlbk-BlodItalic; font-size: 30px; font-weight: bold; color: #236e94; letter-spacing: 2px; margin-bottom: 0; margin-top: 0;}
+    #district-header { font-family:NewCenturySchlbk-BlodItalic; font-size: 22px; font-weight: bold; color: #369bbb; letter-spacing: 1.2px; margin-bottom: 12px; margin-top: 2px;}
+  </style>
+</head>
+<body>
+  <h2>🌤️ Personal Weather Assistant</h2>
+  <div id="city-header"></div>
+  <div id="district-header"></div>
+  <div class="card">
+    <div id="icon" class="big-icon">⛅</div>
+    <div id="status">Fetching your weather & air quality...</div>
+    <div id="error"></div>
+    <div id="debug" style="color:gray;font-size:13px;"></div>
+  </div>
+  <script>
+    const API_KEY = "7aa089b90dd075a0010e2f6939e54546";
+    const GEOCODE_KEY = "f272b2ed94214a0792fc6826987a9536"; // Replace with your Geoapify key
+
+    function updateWeatherAndAQI() {
+      document.getElementById("error").innerHTML = "";
+      document.getElementById("status").innerText = "Fetching your weather & air quality...";
+      document.getElementById("icon").innerText = "⛅";
+      document.getElementById("debug").innerText = "";
+      document.getElementById("city-header").innerText = "";
+      document.getElementById("district-header").innerText = "";
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(success, showGeoError, {timeout: 10000});
+      } else {
+        displayError("Geolocation not supported in your browser.");
+      }
+    }
+
+    function retryLocation() {
+      updateWeatherAndAQI();
+    }
+
+    function showGeoError(error) {
+      let msg = "Unable to retrieve your location.<br>";
+      if (error.code === 1) {
+        msg += "Location permission denied.<br><strong>Please enable location in your browser/app settings and reload.</strong>";
+      } else if (error.code === 2) {
+        msg += "Position unavailable.";
+      } else if (error.code === 3) {
+        msg += "Geolocation request timed out.";
+      }
+      msg += '<br><button onclick="retryLocation()" style="margin-top:8px;">Try Again</button>';
+      msg += '<br><span style="font-size:14px; color:#b71c1c;">If you use mobile, ensure site is loaded over HTTPS.</span>';
+      displayError(msg);
+    }
+
+    function displayError(msg) {
+      document.getElementById("error").innerHTML = msg;
+      document.getElementById("status").innerText = "Status unavailable.";
+      document.getElementById("icon").innerText = "❓";
+      document.getElementById("city-header").innerText = "";
+      document.getElementById("district-header").innerText = "";
+    }
+
+    function success(position) {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      document.getElementById("debug").innerText = `Latitude: ${lat}, Longitude: ${lon}`;
+      fetchWeather(lat, lon);
+      fetchAQI(lat, lon);
+      fetchDistrictAndCity(lat, lon);
+    }
+
+    function formatTime(timestamp) {
+      const date = new Date(timestamp * 1000);
+      return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function getWeatherIcon(condition) {
+      if (condition.includes("Rain")) return "🌧️";
+      if (condition.includes("Clear")) return "☀️";
+      if (condition.includes("Cloud")) return "☁️";
+      if (condition.includes("Thunderstorm")) return "⛈️";
+      if (condition.includes("Snow")) return "❄️";
+      if (condition.includes("Mist")) return "🌫️";
+      if (condition.includes("Haze")) return "🌡️";
+      return "🌡️";
+    }
+
+    async function fetchDistrictAndCity(lat, lon) {
+      try {
+        const url = `https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lon}&apiKey=${GEOCODE_KEY}`;
+        fetch(url)
+          .then(res => res.json())
+          .then(data => {
+            if (data && data.features && data.features.length > 0) {
+              const props = data.features[0].properties;
+              console.log(props); // See all available location fields
+
+              // Main city/district: prefer city > county > state_district > state
+              const mainDistrict = props.city || props.county || props.state_district || props.state || "";
+              // Local area: prefer suburb > district > neighbourhood > locality
+              const localArea = props.suburb || props.district || props.neighbourhood || props.locality || "";
+
+              document.getElementById("city-header").innerText = mainDistrict ? mainDistrict : "Unknown";
+              document.getElementById("district-header").innerText = localArea ? "Area: " + localArea : "";
+            }
+          });
+      } catch (error) {
+        document.getElementById("district-header").innerText = "";
+      }
+    }
+
+    async function fetchWeather(lat, lon) {
+      const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Weather API error");
+        const data = await response.json();
+
+        const temp = data.main.temp;
+        const condition = data.weather[0].main;
+        const humidity = data.main.humidity;
+        const wind = data.wind.speed;
+        const windDir = data.wind.deg;
+        const pressure = data.main.pressure;
+        const city = data.name || "Your area";
+        const sunrise = formatTime(data.sys.sunrise);
+        const sunset = formatTime(data.sys.sunset);
+
+        const icon = getWeatherIcon(condition);
+        document.getElementById("icon").innerText = icon;
+
+        let statusText = `
+          <div class="info"><span class="label">📍 ${city}</span></div>
+          <div class="info">${icon} ${condition}, ${icon} <b>${temp}°C</b></div>
+          <div class="info">💧 Humidity: ${humidity}%  |  💨 Wind: ${wind} m/s</div>
+          <div class="info">🧭 Wind Dir: ${windDir}°  |  🧊 Pressure: ${pressure} hPa</div>
+          <div class="info">🌅 Sunrise: ${sunrise}  |  🌇 Sunset: ${sunset}</div>
+        `;
+        document.getElementById("status").innerHTML = statusText;
+      } catch (error) {
+        displayError("Weather data fetch failed. Check API key or internet.");
+      }
+    }
+
+    async function fetchAQI(lat, lon) {
+      const url = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`;
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("AQI API error");
+        const data = await response.json();
+
+        const aqi = data.list?.[0]?.main?.aqi ?? 0;
+        let aqiMsg = "";
+        switch (aqi) {
+          case 1: aqiMsg = "Good 😊"; break;
+          case 2: aqiMsg = "Fair 🙂"; break;
+          case 3: aqiMsg = "Moderate 😐"; break;
+          case 4: aqiMsg = "Poor 😷"; break;
+          case 5: aqiMsg = "Very Poor 🤢"; break;
+          default: aqiMsg = "Unknown";
+        }
+
+        document.getElementById("status").innerHTML += 
+          `<div class="info">😷 AQI: <span class="label">${aqiMsg}</span></div>`;
+      } catch (error) {
+        document.getElementById("status").innerHTML +=
+          `<div class="info">😷 AQI: <span class="label">Unavailable</span></div>`;
+      }
+    }
+
+    updateWeatherAndAQI();
+    setInterval(updateWeatherAndAQI, 1800000); // Refresh every 30min
+  </script>
+</body>
+</html>

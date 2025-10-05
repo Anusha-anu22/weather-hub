@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Weather Dashboard</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw; height: 100vh;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #fff;
+      background: #181a22 url('https://images.stockcake.com/public/d/3/4/d34a1704-ede5-4ecd-8289-633168b32b22_large/rain-in-forest-stockcake.jpg') no-repeat center center;
+      background-size: cover;
+      overflow: hidden;
+    }
+    .glass-card {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -52%);
+      width: 430px; min-width: 270px;
+      background: rgba(24,27,36,0.85);
+      border-radius: 25px;
+      box-shadow: 0 8px 36px 0 #00000030;
+      backdrop-filter: blur(7px) brightness(87%);
+      -webkit-backdrop-filter: blur(7px) brightness(87%);
+      padding: 34px 30px 22px 30px;
+      z-index: 2;
+    }
+    .weather-header {
+      display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px;
+    }
+    .temp-main {
+      display: flex; align-items: center;
+      font-size: 51px; font-weight: 500;
+      margin-bottom: 10px;
+    }
+    .weather-icon { width: 38px; margin-left: 14px; }
+    .feels-like { font-size: 18px; margin-top: 3px; color: #e2e2e2;}
+    .summary {
+      text-align: right; font-size: 16px; line-height: 1.6; white-space: nowrap;
+    }
+    .tabs {
+      display: flex; justify-content: space-between;
+      margin: 18px 0 10px 0; color: #bbd; border-bottom: 1.6px solid #2e3850; font-size: 16.7px;
+    }
+    .tabs span {
+      padding: 0 8px 9px 8px; cursor: pointer; font-weight: 500; position: relative; transition: color .16s;
+    }
+    .tabs .active {
+      color: #36dde7;
+    }
+    .tabs .active:after {
+      content: "";
+      display: block; width: 64%; height: 2px;
+      background: #36dde7; margin: 0 auto;
+      border-radius: 1.7px; position: absolute; left: 18%; bottom: -3px;
+    }
+    .details-panel {
+      background: rgba(40,48,62,0.85); border-radius: 15px;
+      padding: 13px 14px 7px 14px; margin-bottom: 8px;
+      font-size: 14.8px; box-shadow: 0 2px 20px 0 #00000022;
+      min-height: 67px; width: 100%;
+    }
+    .row-table { width: 100%; margin-bottom: 3px; border-collapse: collapse;}
+    .row-table th, .row-table td { text-align: center; padding: 6px 0 1px 0; font-size: 13.5px; font-weight: 400;}
+    .row-table th {color: #36dde7;font-weight: 500;}
+    .row-table img { vertical-align: middle; }
+    .forecast-bar {
+      background: rgba(40, 48, 61, 0.83); border-radius: 15px;
+      box-shadow: 0 2px 20px 0 #00000014;
+      display: flex; justify-content: space-between;
+      margin-top: 7px; padding: 8px 0 3px 0; font-size: 13.3px;
+    }
+    .forecast-bar > div { text-align: center; width: 16.5%; min-width: 42px;}
+    .forecast-bar img { display: block; margin: 0 auto 1px auto;}
+    .humidity-chart-row {
+      width: 100%; margin-bottom: 10px; /* increased spacing */
+      display: flex; align-items: flex-start; justify-content: center;
+      flex-direction: column;
+    }
+    .humidity-label {
+      font-size: 17px;
+      margin-bottom: 7px;
+      color: #d3eafd;
+      font-weight: 500;
+    }
+    .humidity-chart-canvas {
+      width: 96%; min-width: 180px; max-width: 410px; 
+      background: #181c27;
+      border-radius: 14px;
+      box-shadow: 0 1px 8px 0 #00000018;
+      margin-bottom: 3px;
+    }
+    .humidity-times-row {
+      display: flex; justify-content: space-between;
+      width: 96%; min-width: 180px; max-width: 410px;
+      margin: auto; color: #ddeefa; font-size: 13px;
+      margin-top: 2px;
+    }
+    @media (max-width: 520px) {
+      .glass-card { width: 98vw; min-width: 0; padding: 12px 7px 9px 7px;}
+      .tabs { font-size: 12.5px;}
+      .row-table th, .row-table td { font-size: 10.5px;}
+      .forecast-bar { font-size: 10px;}
+      .weather-icon { width: 24px;}
+      .temp-main { font-size: 27px;}
+    }
+  </style>
+</head>
+<body>
+  <div class="glass-card">
+    <div class="weather-header">
+      <div>
+        <div class="temp-main">
+          <span id="main-temp">--°</span>
+          <img id="weather-icon" class="weather-icon" src="https://openweathermap.org/img/wn/02d.png" alt="weather"/>
+        </div>
+        <span class="feels-like">Feels like <span id="feels-like-temp">--°</span></span>
+      </div>
+      <div class="summary">
+        <span id="weather-desc">--</span><br>
+        <span>Precip: <span id="precip">--</span></span><br>
+        <span>Humidity: <span id="main-humidity">--%</span></span><br>
+        <span>Wind: <span id="wind">-- kph</span></span>
+      </div>
+    </div>
+    <div class="tabs">
+      <span class="active" id="tab-overview">Overview</span>
+      <span id="tab-precip">Precipitation</span>
+      <span id="tab-wind">Wind</span>
+      <span id="tab-humidity">Humidity</span>
+    </div>
+    <div id="overview-panel" class="details-panel"></div>
+    <div id="precip-panel" class="details-panel" style="display:none;"></div>
+    <div id="wind-panel" class="details-panel" style="display:none;"></div>
+    <div id="humidity-panel" class="details-panel" style="display:none;"></div>
+    <div class="forecast-bar" id="forecast"></div>
+  </div>
+  <script>
+    const apiKey = "7aa089b90dd075a0010e2f6939e54546";
+    let tabList = ["overview", "precip", "wind", "humidity"];
+    tabList.forEach(tab=>{
+      document.getElementById('tab-'+tab).onclick = () => {
+        tabList.forEach(t=>{
+          document.getElementById('tab-'+t).classList.remove('active');
+          document.getElementById(t+'-panel').style.display = "none";
+        });
+        document.getElementById('tab-'+tab).classList.add('active');
+        document.getElementById(tab+'-panel').style.display = "";
+      }
+    });
+    function degToCompass(num) {
+      const arr = ['↑','↗','→','↘','↓','↙','←','↖'];
+      return arr[Math.round(num/45)%8];
+    }
+    window.onload = function() {
+      navigator.geolocation.getCurrentPosition(pos=>{
+        const lat=pos.coords.latitude;
+        const lon=pos.coords.longitude;
+        fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`)
+          .then(res=>res.json())
+          .then(data=>{
+            document.getElementById("main-temp").textContent = Math.round(data.main.temp) + "°";
+            document.getElementById("feels-like-temp").textContent = Math.round(data.main.feels_like) + "°";
+            document.getElementById("main-humidity").textContent = data.main.humidity + "%";
+            document.getElementById("weather-desc").textContent = data.weather[0].main;
+            document.getElementById("wind").textContent = Math.round(data.wind.speed * 3.6)+" kph";
+            document.getElementById("weather-icon").src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+            document.getElementById("precip").textContent = (data.rain&&data.rain['1h']?data.rain['1h']+" mm":"--");
+          });
+        fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`)
+          .then(res=>res.json())
+          .then(data=>{
+            let hourly = data.list.slice(0,8);
+            let times=[],temps=[],icons=[],hums=[],winds=[],windd=[],precips=[],rainvals=[];
+            for(let i=0;i<hourly.length;i++){
+              let dt=new Date(hourly[i].dt*1000);
+              let h=dt.getHours();
+              times.push(i===0?"NOW":(h+"h"));
+              temps.push(Math.round(hourly[i].main.temp));
+              icons.push(hourly[i].weather[0].icon);
+              hums.push(hourly[i].main.humidity);
+              winds.push(Math.round(hourly[i].wind.speed*3.6));
+              windd.push(degToCompass(hourly[i].wind.deg));
+              let pop=hourly[i].pop?Math.round(hourly[i].pop*100)+"%":"10%";
+              precips.push(pop);
+              let rain_val=(hourly[i].rain&&hourly[i].rain['3h'])?hourly[i].rain['3h']:"<0.25";
+              rainvals.push(rain_val);
+            }
+            // Overview
+            let ohtml = `<table class="row-table"><tr>
+              <th>Time</th>${times.map(h=>`<td>${h}</td>`).join('')}
+              </tr><tr>
+              <th>Icon</th>${icons.map(ic=>`<td><img src="https://openweathermap.org/img/wn/${ic}.png" width="20"></td>`).join('')}
+              </tr><tr>
+              <th>Temp</th>${temps.map(t=>`<td>${t}°</td>`).join('')}
+              </tr></table>`;
+            document.getElementById("overview-panel").innerHTML = ohtml;
+
+            // Precipitation
+            let rainAvg=rainvals.filter(r=>!isNaN(parseFloat(r))).map(r=>+r);
+            let meanRain=rainAvg.length>0
+              ?(rainAvg.reduce((a,b)=>a+b,0)/rainAvg.length).toFixed(2)
+              :(rainvals.some(r=>r!=="<0.25")?"Minimal":"<0.25");
+            let phtml=`<div style="font-size:14.5px;">Tonight's amount <b>${meanRain} mm</b></div>
+              <table class="row-table">
+              <tr><th>Time</th>${times.map(h=>`<td>${h}</td>`).join('')}</tr>
+              <tr><th>Rain</th>${rainvals.map(val=>`<td>${val}</td>`).join('')}</tr>
+              <tr><th>Chance</th>${precips.map(p=>`<td>${p}</td>`).join('')}</tr>
+              </table>`;
+            document.getElementById("precip-panel").innerHTML = phtml;
+
+            // Wind
+            let maxWind=Math.max(...winds);
+            let windType=maxWind<15?"light":(maxWind<25?"moderate":"strong");
+            let whtml=`<div style="font-size:14.5px;margin-bottom:6px;">Today's high <b>${maxWind} kph, ${windType}</b></div>
+              <table class="row-table">
+              <tr><th>Time</th>${times.map(h=>`<td>${h}</td>`).join('')}</tr>
+              <tr><th>Dir</th>${windd.map(d=>`<td style="font-size:19px;color:#47bbf9;">${d}</td>`).join('')}</tr>
+              <tr><th>Speed</th>${winds.map(w=>`<td>${w}</td>`).join('')}</tr>
+              </table>`;
+            document.getElementById("wind-panel").innerHTML = whtml;
+
+            // HUMIDITY PANEL (styled as screenshot)
+            let hAvg=Math.round(hums.reduce((a,b)=>a+b,0)/hums.length);
+            let hTimes = times; // ["NOW", "20h", ...]
+            let hPanel = `
+              <div class="humidity-label">Tonight's average <b>${hAvg}%</b></div>
+              <div class="humidity-chart-row">
+                <canvas id="humidityChart" class="humidity-chart-canvas" width="405" height="65"></canvas>
+                <div class="humidity-times-row">
+                  ${hTimes.map(t=>`<span>${t}</span>`).join('')}
+                </div>
+              </div>
+            `;
+            document.getElementById("humidity-panel").innerHTML = hPanel;
+
+            setTimeout(()=>{
+              let ctx=document.getElementById("humidityChart").getContext("2d");
+              ctx.clearRect(0,0,405,65);
+              // draw the blue humidity trend line, style similar to screenshot
+              ctx.beginPath();
+              ctx.moveTo(0, 65-(hums[0]/100)*55-5);
+              for(let i=1;i<hums.length;i++) {
+                let x = i*(405/(hums.length-1));
+                let y = 65-(hums[i]/100)*55-5;
+                ctx.lineTo(x, y);
+              }
+              ctx.strokeStyle="#36dde7";
+              ctx.lineWidth=3;
+              ctx.shadowColor="#232837";
+              ctx.shadowBlur=6;
+              ctx.stroke();
+              ctx.closePath();
+              // remove shadow for next drawing
+              ctx.shadowBlur=0;
+              // optionally, plot small dots for each value
+              ctx.fillStyle="#36dde7";
+              for(let i=0;i<hums.length;i++) {
+                let x = i*(405/(hums.length-1));
+                let y = 65-(hums[i]/100)*55-5;
+                ctx.beginPath();
+                ctx.arc(x, y, 2.9, 0, Math.PI*2);
+                ctx.fill();
+              }
+            },30);
+
+            // Forecast bar
+            let forecastHtml="";
+            for(let i=0;i<6;i++){
+              let j=i*8; if(!data.list[j]) break;
+              let dtx=new Date(data.list[j].dt*1000);
+              let day=dtx.toLocaleString("en",{weekday:"short"});
+              let icon=data.list[j].weather[0].icon;
+              let max=Math.round(data.list[j].main.temp_max),min=Math.round(data.list[j].main.temp_min);
+              forecastHtml+=`<div><span>${day}</span><br>
+                <img src="https://openweathermap.org/img/wn/${icon}.png" width="20"><br>
+                <span>${max}°/${min}°</span></div>`;
+            }
+            document.getElementById("forecast").innerHTML=forecastHtml;
+          });
+      });
+    }
+  </script>
+</body>
+</html>
